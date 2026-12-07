@@ -8,45 +8,95 @@ by Jeffery Myers is marked with CC0 1.0. To view a copy of this license, visit h
 */
 
 #include "raylib.h"
+#include <atomic>
+#include <chrono>
+#include <thread>
 
 #include "resource_dir.h"	// utility header for SearchAndSetResourceDir
 
-int main ()
+using namespace std;
+
+int main()
 {
-	// Tell the window to use vsync and work on high DPI displays
+	enum class Estado
+	{
+		Pendente,
+		Executando,
+		Concluido,
+	};
+
+	atomic<Estado> estado{Estado::Pendente};
+	thread tarefa;
+
 	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
 
-	// Create the window and OpenGL context
-	InitWindow(800, 600, "Hello Raylib");
+	InitWindow(800, 600, "MakeYourSaas");
+	SetTargetFPS(60);
 
-	// Utility function from resource_dir.h to find the resources folder and set it as the current working directory so we can load from it
 	SearchAndSetResourceDir("resources");
 
-	// Load a texture from the resources directory
-	Texture wabbit = LoadTexture("wabbit_alpha.png");
-	
-	// game loop
-	while (!WindowShouldClose())		// run the loop until the user presses ESCAPE or presses the Close button on the window
+	int x = 100;
+	int y = 100;
+
+	Rectangle bancada{350, 100, 80, 60};
+	Rectangle alcanceBancada{338, 88, 104, 84};
+
+	while (!WindowShouldClose())
 	{
-		// drawing
+		if (IsKeyDown(KEY_D))
+		{
+			x += 3;
+		}
+		if (IsKeyDown(KEY_A))
+		{
+			x -= 3;
+		}
+		if (IsKeyDown(KEY_W))
+		{
+			y -= 3;
+		}
+		if (IsKeyDown(KEY_S))
+		{
+			y += 3;
+		}
+
+		Rectangle jogador{static_cast<float>(x), static_cast<float>(y), 32, 32};
+		bool pertoDaBancada = CheckCollisionRecs(jogador, alcanceBancada);
+
+		if (pertoDaBancada && IsKeyPressed(KEY_E) && estado.load() == Estado::Pendente)
+		{
+			estado.store(Estado::Executando);
+
+			tarefa = thread([&estado]
+			{
+				this_thread::sleep_for(chrono::seconds(4));
+				estado.store(Estado::Concluido);
+			});
+		}
+
+		Estado atual = estado.load();
+
 		BeginDrawing();
+		ClearBackground(RAYWHITE);
 
-		// Setup the back buffer for drawing (clear color and depth buffers)
-		ClearBackground(BLACK);
+		if (atual == Estado::Concluido){
+			DrawText("Produzindo Código...", 700, 20, 20, BLACK);
+		}
+		else if (atual == Estado::Concluido)
+		{
+			DrawText("Código pronto!", 700, 20, 20, DARKGREEN);
+		}
 
-		// draw some text using the default font
-		DrawText("Hello Raylib", 200,200,20,WHITE);
+		DrawRectangle(x, y, 32, 32, BLUE);
+		DrawRectangleRec(bancada, pertoDaBancada ? ORANGE : GREEN);
 
-		// draw our texture to the screen
-		DrawTexture(wabbit, 400, 200, WHITE);
-		
-		// end the frame and get ready for the next one  (display frame, poll input, etc...)
 		EndDrawing();
 	}
 
-	// cleanup
-	// unload our texture so it can be cleaned up
-	UnloadTexture(wabbit);
+	if (tarefa.joinable())
+	{
+		tarefa.join();
+	}
 
 	// destroy the window and cleanup the OpenGL context
 	CloseWindow();
