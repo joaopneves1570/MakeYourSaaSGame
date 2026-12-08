@@ -67,7 +67,7 @@ Os controles e as regras abaixo se referem à versão com seis pedidos. Se o seu
 
 | Tecla | Ação |
 |---|---|
-| `W`, `A`, `S`, `D` | Mover o jogador |
+| `←`, `↑`, `→`, `↓` | Mover o jogador |
 | `1` a `6` | Selecionar um pedido |
 | `E` | Enviar o pedido à bancada próxima ou entregá-lo na área de entrega |
 | `Esc` | Sair |
